@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Expande ranges de tags (cartelas) e atribui as tags as unidades, na ordem, gerando o CSV
+"""Expande ranges de tags (cartelas) e atribui as tags às unidades, na ordem, gerando o CSV
 quadra,casa,tag usado pelos outros scripts.
 
-ranges.txt : uma cartela por linha, "inicio fim" (decimal; pode estar crescente ou decrescente).
-             A tag e atribuida na ordem em que aparece (inicio -> fim). Linhas com # sao ignoradas.
+ranges.txt : uma cartela por linha, "início fim" (decimal; pode estar crescente ou decrescente).
+             A tag é atribuída na ordem em que aparece (início -> fim). Linhas com # são ignoradas.
 unidades   : CSV quadra,casa na ordem de entrega (uma linha por unidade).
---pular    : unidades que ja tem tag (ex.: --pular F17 O13); nao recebem tag do range.
-             --reservadas : tags que ja existem no equipamento; falha se aparecerem nos ranges.
+--pular    : unidades que já têm tag (ex.: --pular F17 O13); não recebem tag do range.
+             --reservadas : tags que já existem no equipamento; falha se aparecerem nos ranges.
 
   python3 expandir_ranges.py ranges.txt unidades.csv -o tags.csv --pular F17 O13
 """
@@ -17,7 +17,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("ranges"); ap.add_argument("unidades")
     ap.add_argument("-o", "--saida", required=True)
-    ap.add_argument("--pular", nargs="*", default=[], help="unidades ja atendidas, ex.: F17 O13")
+    ap.add_argument("--pular", nargs="*", default=[], help="unidades já atendidas, ex.: F17 O13")
     ap.add_argument("--reservadas", nargs="*", type=int, default=[])
     a = ap.parse_args()
 
@@ -35,7 +35,7 @@ def main():
     if len(tags) != len(set(tags)):
         sys.exit("ERRO: tag repetida entre os ranges")
     if set(tags) & set(a.reservadas):
-        sys.exit(f"ERRO: ranges contem tags ja cadastradas: {sorted(set(tags) & set(a.reservadas))}")
+        sys.exit(f"ERRO: ranges contêm tags já cadastradas: {sorted(set(tags) & set(a.reservadas))}")
 
     pular = {p.upper() for p in a.pular}
     un = [(r["quadra"].strip(), r["casa"].strip()) for r in csv.DictReader(open(a.unidades, encoding="utf-8-sig"))]
