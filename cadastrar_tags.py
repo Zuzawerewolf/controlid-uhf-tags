@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """Cadastra moradores (quadra/casa) e tags UHF numa Control iD (iDUHF) via API REST.
 
-CSV de entrada (cabecalho obrigatorio): quadra,casa,tag
-  - tag = numero DECIMAL da tag; vira cards.value = facility*2^32 + numero (ver conv())
-  - varias tags na mesma quadra/casa reutilizam o mesmo usuario
+CSV de entrada (cabeçalho obrigatório): quadra,casa,tag
+  - tag = número DECIMAL da tag; vira cards.value = facility*2^32 + número (ver conv())
+  - várias tags na mesma quadra/casa reutilizam o mesmo usuário
 
-Credenciais so por variavel de ambiente (nada de senha em arquivo ou argumento):
+Credenciais só por variável de ambiente (nada de senha em arquivo ou argumento):
   export CID_USER=...   export CID_PASS=...
-  python3 cadastrar_tags.py tags.csv --host IP_DO_EQUIPAMENTO            # dry-run (padrao)
+  python3 cadastrar_tags.py tags.csv --host IP_DO_EQUIPAMENTO            # dry-run (padrão)
   python3 cadastrar_tags.py tags.csv --host IP_DO_EQUIPAMENTO --apply    # grava de verdade
   python3 cadastrar_tags.py tags.csv --host IP --apply --limit 5         # teste com 5 linhas
-  python3 cadastrar_tags.py x --host IP --consultar existentes.csv       # so le, nao grava
+  python3 cadastrar_tags.py x --host IP --consultar existentes.csv       # só lê, não grava
 
-Seguro para rodar de novo: pula usuarios (registration) e tags (value) que ja existem.
+Seguro para rodar de novo: pula usuários (registration) e tags (value) que já existem.
 """
 import argparse, csv, json, os, sys, urllib.request
 
@@ -20,7 +20,7 @@ BATCH = 50
 
 
 def conv(d):
-    """decimal do leitor (facility*65536 + numero) -> cards.value (facility*2**32 + numero)"""
+    """decimal do leitor (facility*65536 + número) -> cards.value (facility*2**32 + número)"""
     return (d >> 16) << 32 | (d & 0xFFFF)
 
 
@@ -62,9 +62,9 @@ def read_csv(path, limit):
             if not (q and c and t):
                 erros.append(f"linha {n}: campo vazio"); continue
             if not t.isdigit():
-                erros.append(f"linha {n}: tag '{t}' nao e decimal"); continue
+                erros.append(f"linha {n}: tag '{t}' não é decimal"); continue
             if int(t) in vistas:
-                erros.append(f"linha {n}: tag {t} duplicada (ja na linha {vistas[int(t)]})"); continue
+                erros.append(f"linha {n}: tag {t} duplicada (já na linha {vistas[int(t)]})"); continue
             vistas[int(t)] = n
             rows.append((q, c, conv(int(t))))
             if limit and len(rows) >= limit:
@@ -76,10 +76,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("csv")
     ap.add_argument("--host", required=True, help="IP do equipamento")
-    ap.add_argument("--apply", action="store_true", help="grava no equipamento (sem isso e dry-run)")
+    ap.add_argument("--apply", action="store_true", help="grava no equipamento (sem isso é dry-run)")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--consultar", metavar="SAIDA.csv",
-                    help="SOMENTE LEITURA: exporta usuarios e tags ja cadastrados e sai")
+                    help="SOMENTE LEITURA: exporta usuários e tags já cadastrados e sai")
     a = ap.parse_args()
 
     user, pw = os.environ.get("CID_USER"), os.environ.get("CID_PASS")
@@ -96,11 +96,11 @@ def main():
             for c in api.load("cards"):
                 u = us.get(c["user_id"], {})
                 w.writerow([u.get("registration", ""), u.get("name", ""), c["value"]])
-        print(f"{len(us)} usuarios, exportado em {a.consultar}")
+        print(f"{len(us)} usuários, exportado em {a.consultar}")
         return
 
     rows, erros = read_csv(a.csv, a.limit)
-    reg = lambda q, c: q.lower() + c        # mesma convencao do gerar_zip_importacao.py
+    reg = lambda q, c: q.lower() + c        # mesma convenção do gerar_zip_importacao.py
     moradores = {}
     for q, c, t in rows:
         moradores.setdefault(reg(q, c), []).append(t)
@@ -112,10 +112,10 @@ def main():
 
     novos_users = [r for r in moradores if r not in users_exist]
     novas_tags = [(r, t) for r, ts in moradores.items() for t in ts if t not in cards_exist]
-    print(f"CSV: {len(rows)} tags, {len(moradores)} moradores | ja no equipamento: "
-          f"{len(users_exist)} usuarios, {len(cards_exist)} cartoes")
-    print(f"A criar: {len(novos_users)} usuarios, {len(novas_tags)} tags "
-          f"({'APLICANDO' if a.apply else 'DRY-RUN, nada sera gravado'})")
+    print(f"CSV: {len(rows)} tags, {len(moradores)} moradores | já no equipamento: "
+          f"{len(users_exist)} usuários, {len(cards_exist)} cartões")
+    print(f"A criar: {len(novos_users)} usuários, {len(novas_tags)} tags "
+          f"({'APLICANDO' if a.apply else 'DRY-RUN, nada será gravado'})")
 
     falhas = []
     if a.apply:
@@ -124,7 +124,7 @@ def main():
                 ids = api.create("users", [{"registration": r, "name": f"Q{r[0].upper()}C{r[1:]}"} for r in lote])
                 users_exist.update(dict(zip(lote, ids)))
             except Exception as e:
-                falhas += [f"usuario {r}: {e}" for r in lote]
+                falhas += [f"usuário {r}: {e}" for r in lote]
         for lote in chunks([x for x in novas_tags if x[0] in users_exist], BATCH):
             try:
                 api.create("cards", [{"value": t, "user_id": users_exist[r]} for r, t in lote])
@@ -132,7 +132,7 @@ def main():
                 falhas += [f"tag {t} ({r}): {e}" for r, t in lote]
         cards_final = {c["value"] for c in api.load("cards")}
         faltam = [t for _, ts in moradores.items() for t in ts if t not in cards_final]
-        print(f"Conferencia: {len(faltam)} tags do CSV nao estao no equipamento {faltam[:10]}")
+        print(f"Conferência: {len(faltam)} tags do CSV não estão no equipamento {faltam[:10]}")
 
     for e in erros + falhas:
         print("ERRO:", e)

@@ -34,7 +34,7 @@ Cadastro em massa de **tags UHF** (e cartões) em controladores de acesso **Cont
    equipamento gera**: sem compressão (`stored`), "versão necessária" 1.0, origem DOS, sem
    atributos Unix no arquivo, entrada `user_images/` presente. Um zip comprimido (deflate) com
    atributos Unix, criado por padrão pelo `zipfile`, foi recusado como "arquivo inválido" no
-   caso onde isso foi observado (a causa exata não foi isolada; o zip de teste com 1 usuário
+   caso em que isso foi observado (a causa exata não foi isolada; o zip de teste com 1 usuário
    no formato do equipamento importou).
 
 4. **Opções da importação** (tela do equipamento): tipos de usuário (manter atuais / usar do CSV),
